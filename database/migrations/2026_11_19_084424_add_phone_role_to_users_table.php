@@ -9,21 +9,18 @@ return new class extends Migration
     /**
      * Run the migrations.
      */
-    public function up(): void
-    {
+    public function up(): void {
         Schema::table('users', function (Blueprint $table) {
             $table->string('phone', 20)->nullable()->after('email');
-            $table->enum('role', ['mahasiswa', 'admin'])->default('mahasiswa')->after('phone');
         });
     }
 
     /**
      * Reverse the migrations.
      */
-    public function down(): void
-    {
+    public function down(): void {
         Schema::table('users', function (Blueprint $table) {
-            $table->dropColumn(['phone', 'role']);
+            $table->dropColumn('phone');
         });
     }
 };

@@ -12,7 +12,7 @@ class Item extends Model
 {
     public const CONDITIONS = ['Sangat Baik', 'Baik', 'Cukup'];
 
-    protected $fillable = ['user_id', 'category_id', 'name', 'descriptiion', 'condition', 'status'];
+    protected $fillable = ['user_id', 'category_id', 'name', 'description', 'condition', 'status'];
 
     public function donor(): BelongsTo
     {
