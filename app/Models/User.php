@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -13,6 +12,7 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     protected $fillable = ['name', 'email', 'phone', 'role', 'password'];
+
     protected $hidden = ['password', 'remember_token'];
 
     protected function casts(): array
@@ -22,24 +22,30 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
-    protected function items(): HasMany
+
+    public function items(): HasMany
     {
         return $this->hasMany(Item::class);
     }
-    protected function claims(): HasMany
+
+    public function claims(): HasMany
     {
         return $this->hasMany(Claim::class);
     }
-    protected function isAdmin(): bool
+
+    public function isAdmin(): bool
     {
         return $this->role === 'admin';
     }
 
+    /** Nama route halaman utama sesuai role. */
     public function homeRoute(): string
     {
         return $this->isAdmin() ? 'admin.dashboard' : 'catalog.index';
     }
-    protected function whatsappLink(string $text = ''): ?string
+
+    /** Link WhatsApp (wa.me) dengan nomor dinormalisasi ke format 62xxx. */
+    public function whatsappLink(string $text = ''): ?string
     {
         $n = preg_replace('/\D/', '', (string) $this->phone);
         if ($n === '') {
@@ -47,7 +53,7 @@ class User extends Authenticatable
         }
         if (str_starts_with($n, '0')) {
             $n = '62' . substr($n, 1);
-        } else if (str_starts_with($n, '8')) {
+        } elseif (str_starts_with($n, '8')) {
             $n = '62' . $n;
         }
         return 'https://wa.me/' . $n . ($text ? '?text=' . rawurlencode($text) : '');

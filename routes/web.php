@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return Auth::check()
-    ? redirect()->route(Auth::user()->homeRoute())
-    : redirect()->route('login');
+        ? redirect()->route(Auth::user()->homeRoute())
+        : redirect()->route('login');
 });
 
 // Tamu
