@@ -10,68 +10,71 @@ use Illuminate\Support\Facades\DB;
 
 class AdminController extends Controller
 {
-    public function index(Request $request)
+    public function dashboard()
     {
-        $base = Claim::whereHas('item', fn ($q) => $q->where('user_id', Auth::id()));
-
-        $counts = [
-            'semua' => (clone $base)->count(),
-            'pending' => (clone $base)->where('status', 'pending')->count(),
-            'diterima' => (clone $base)->where('status', 'diterima')->count(),
-            'ditolak' => (clone $base)->where('status', 'ditolak')->count(),
-        ];
-
-        $claims = (clone $base)
-            ->with(['item.images', 'item.category', 'applicant'])
-            ->when(in_array($request->status, ['pending', 'diterima', 'ditolak']), fn ($q) => $q->where('status', $request->status))
-            ->when($request->filled('item'), fn ($q) => $q->where('item_id', $request->item))
-            ->latest()
-            ->paginate(6)
-            ->withQueryString();
-
-        return view('incoming.index', compact('claims', 'counts'));
+        return view('admin.dashboard', [
+            'stats' => [
+                'users' => User::where('role', 'mahasiswa')->count(),
+                'items' => Item::count(),
+                'tersalurkan' => Item::where('status', 'tersalurkan')->count(),
+                'tersedia' => Item::where('status', 'tersedia')->count(),
+                'reports' => Report::where('status', 'baru')->count(),
+            ],
+            'categories' => Category::withCount('items')->orderBy('name')->get(),
+            'reports' => Report::with(['item.donor', 'reporter'])->where('status', 'baru')->latest()->get(),
+        ]);
     }
 
-    /**
-     * Terima klaim:
-     *  1. status klaim -> diterima
-     *  2. status barang -> tersalurkan (otomatis hilang dari katalog)
-     *  3. semua klaim pending lain untuk barang yang sama -> ditolak
-     * Semuanya dalam satu transaksi database + row lock agar tidak ada dua klaim diterima bersamaan.
-     */
-    public function accept(Claim $claim)
+    // Kategori
+    public function storeCategory(Request $request)
     {
-        DB::transaction(function () use ($claim) {
-            $item = Item::lockForUpdate()->findOrFail($claim->item_id);
-            abort_unless($item->user_id === Auth::id(), 403);
+        $data = $request->validate(['name' => ['required', 'string', 'max:60', 'unique:categories,name']]);
+        Category::create($data);
 
-            $claim = Claim::lockForUpdate()->findOrFail($claim->id);
-            if ($claim->status !== 'pending' || $item->status !== 'tersedia') {
-                abort(422, 'Pengajuan ini sudah tidak dapat diproses.');
+        return back()->with('success', 'Kategori ditambahkan.');
+    }
+
+    public function updateCategory(Request $request, Category $category)
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:60', Rule::unique('categories', 'name')->ignore($category->id)],
+        ]);
+        $category->update($data);
+
+        return back()->with('success', 'Kategori diperbarui.');
+    }
+
+    public function destroyCategory(Category $category)
+    {
+        if ($category->items()->exists()) {
+            return back()->with('error', 'Kategori masih dipakai oleh barang donasi, tidak bisa dihapus.');
+        }
+        $category->delete();
+
+        return back()->with('success', 'Kategori dihapus.');
+    }
+
+    // Laporan penyalahgunaan
+    public function ignoreReport(Report $report)
+    {
+        $report->update(['status' => 'diabaikan']);
+
+        return back()->with('success', 'Laporan diabaikan.');
+    }
+
+    public function deactivateItem(Report $report)
+    {
+        DB::transaction(function () use ($report) {
+            $item = $report->item;
+
+            if ($item->status === 'tersedia') {
+                $item->update(['status' => 'nonaktif']);
+                Claim::where('item_id', $item->id)->where('status', 'pending')->update(['status' => 'ditolak']);
             }
 
-            $claim->update(['status' => 'diterima']);
-            $item->update(['status' => 'tersalurkan']);
-
-            Claim::where('item_id', $item->id)
-                ->where('id', '!=', $claim->id)
-                ->where('status', 'pending')
-                ->update(['status' => 'ditolak']);
+            Report::where('item_id', $item->id)->where('status', 'baru')->update(['status' => 'divalidasi']);
         });
 
-        return back()->with('success', 'Pengajuan diterima. Barang otomatis keluar dari katalog dan pengajuan lain ditolak.');
-    }
-
-    public function reject(Claim $claim)
-    {
-        abort_unless($claim->item->user_id === Auth::id(), 403);
-
-        if ($claim->status !== 'pending') {
-            return back()->with('error', 'Pengajuan ini sudah diproses.');
-        }
-
-        $claim->update(['status' => 'ditolak']);
-
-        return back()->with('success', 'Pengajuan ditolak.');
+        return back()->with('success', 'Barang dinonaktifkan dan dihapus dari katalog.');
     }
 }
