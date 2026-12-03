@@ -30,8 +30,8 @@ Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->n
 Route::middleware(['auth', 'role:mahasiswa'])->group(function () {
     Route::get('/katalog', [CatalogController::class, 'index'])->name('catalog.index');
     Route::get('/barang/{item}', [CatalogController::class, 'show'])->name('catalog.show');
-    Route::get('/barang/{item}/klaim', [ClaimController::class, 'store'])->name('claim.store');
-    Route::get('/barang/{item}/laporkan', [ReportController::class, 'store'])->name('report.store');
+    Route::post('/barang/{item}/klaim', [ClaimController::class, 'store'])->name('claim.store');
+    Route::post('/barang/{item}/laporkan', [ReportController::class, 'store'])->name('reports.store');
 
     Route::resource('barang-saya', MyItemController::class)
         ->parameters(['barang-saya' => 'item'])
@@ -49,7 +49,7 @@ Route::middleware(['auth', 'role:mahasiswa'])->group(function () {
 
 //Admin
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin')->group(function () {
-    Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('.dashboard');
+    Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('dashboard');
     Route::post('/kategori', [AdminController::class, 'storeCategory'])->name('categories.store');
     Route::put('/kategori/{category}', [AdminController::class, 'updateCategory'])->name('categories.update');
     Route::delete('/kategori/{category}', [AdminController::class, 'destroyCategory'])->name('categories.destroy');
