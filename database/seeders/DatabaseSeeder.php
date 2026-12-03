@@ -13,7 +13,7 @@ class DatabaseSeeder extends Seeder
     {
        User::create([
         'name' => 'Admin OperinSini',
-        'email' => 'admin@operinsini.ac,id',
+        'email' => 'admin@operinsini.ac.id',
         'phone' => '08120000000',
         'role' => 'admin',
         'password' => 'admin12345',
