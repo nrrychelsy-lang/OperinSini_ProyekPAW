@@ -6,7 +6,7 @@ use App\Models\Claim;
 use App\Models\Item;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facade\DB;
+use Illuminate\Support\Facades\DB;
 
 class IncomingClaimController extends Controller
 {
