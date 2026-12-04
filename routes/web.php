@@ -30,7 +30,7 @@ Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->n
 Route::middleware(['auth', 'role:mahasiswa'])->group(function () {
     Route::get('/katalog', [CatalogController::class, 'index'])->name('catalog.index');
     Route::get('/barang/{item}', [CatalogController::class, 'show'])->name('catalog.show');
-    Route::post('/barang/{item}/klaim', [ClaimController::class, 'store'])->name('claim.store');
+    Route::post('/barang/{item}/klaim', [ClaimController::class, 'store'])->name('claims.store');
     Route::post('/barang/{item}/laporkan', [ReportController::class, 'store'])->name('reports.store');
 
     Route::resource('barang-saya', MyItemController::class)
@@ -48,7 +48,7 @@ Route::middleware(['auth', 'role:mahasiswa'])->group(function () {
 });
 
 //Admin
-Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin')->group(function () {
+Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('dashboard');
     Route::post('/kategori', [AdminController::class, 'storeCategory'])->name('categories.store');
     Route::put('/kategori/{category}', [AdminController::class, 'updateCategory'])->name('categories.update');
